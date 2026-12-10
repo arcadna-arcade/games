@@ -592,7 +592,7 @@ const G_snake = {
     startRow.appendChild(startBtn); stage.appendChild(startRow);
 
     const N=20, CELL=W/N;
-    let snake, dir, pendDir, food, score, speed, loop=null, alive=false, started=false;
+    let snake, dir, pendDir, food, score, speed, loop=null, alive=false, started=false, moving=false;
 
     function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().best)+' <b>'+Math.max(score,getBest('snake'))+'</b>'; }
     function placeFood(){
@@ -618,6 +618,7 @@ const G_snake = {
     }
     function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
     function step(){
+      if(!moving){ return; }
       dir=pendDir;
       const head={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
       if(head.x<0||head.y<0||head.x>=N||head.y>=N||snake.some(s=>s.x===head.x&&s.y===head.y)){
@@ -635,12 +636,12 @@ const G_snake = {
     function setDir(d){
       const D={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[d];
       if(!D) return;
-      if(snake && (D.x!==-dir.x || D.y!==-dir.y)) pendDir=D;
+      if(snake && (D.x!==-dir.x || D.y!==-dir.y)){ pendDir=D; moving=true; }
     }
     function start(){
       snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];
       dir=pendDir={x:1,y:0};
-      score=0; speed=170; alive=true; started=true;
+      score=0; speed=170; alive=true; started=true; moving=false;
       food=placeFood();
       startRow.style.display='none';
       hud(); draw();
@@ -761,6 +762,7 @@ const G_memory = {
     const lvls=[{n:12,cols:4,label:'4×3'},{n:16,cols:4,label:'4×4'},{n:24,cols:6,label:'6×4'}];
     lvls.forEach((L,i)=>{
       const b=el('button','ghost-btn',L.label);
+      b.style.direction='ltr';
       b.onclick=()=>start(i);
       lvlRow.appendChild(b);
     });
@@ -956,7 +958,7 @@ const G_falcon = {
     startRow.appendChild(startBtn); stage.appendChild(startRow);
 
     const G=0.42, FLAP=-7.4, PIPE_W=64, GAP0=165, SPEED=2.4;
-    let fy, fv, pipes, score, raf=null, playing=false, frame, started=false;
+    let fy, fv, pipes, score, raf=null, playing=false, frame, started=false, airborne=false;
 
     function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().best)+' <b>'+Math.max(score,getBest('falcon'))+'</b>'; }
     function reset(){
@@ -968,7 +970,7 @@ const G_falcon = {
       const top=60+Math.random()*(H-gap-200);
       return {x, top, gap, passed:false};
     }
-    function flap(){ if(playing){ fv=FLAP; beep(700,.05,'triangle',.08); } }
+    function flap(){ if(playing){ fv=FLAP; beep(700,.05,'triangle',.08); if(!airborne){ airborne=true; if(raf) cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); } } }
     function drawBG(){
       const sky=ctx.createLinearGradient(0,0,0,H);
       sky.addColorStop(0,'#2b2a6b'); sky.addColorStop(.6,'#b46a8a'); sky.addColorStop(1,'#e8a76a');
@@ -1018,10 +1020,9 @@ const G_falcon = {
       finishGame(stage,'falcon',G_falcon.name(),score,start);
     }
     function start(){
-      reset(); playing=true; started=true;
+      reset(); playing=true; started=true; airborne=false;
       startRow.style.display='none'; hud();
-      if(raf) cancelAnimationFrame(raf);
-      raf=requestAnimationFrame(tick);
+      drawBG(); pipes.forEach(drawPipe); drawFalcon();
     }
     const tapH=e=>{ if(started){ e.preventDefault(); flap(); } };
     c.addEventListener('pointerdown',tapH);
