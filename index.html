@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ألعابنا | Arcade — ألعاب ذكية وممتعة للجميع</title>
+<meta name="description" content="مجموعة ألعاب مجانية مبتكرة تعمل في المتصفح: ذاكرة، ألوان، حساب، ثعبان، 2048 وأكثر. Free browser games for everyone: memory, colors, math sprint, snake, 2048 and more.">
+<meta property="og:title" content="Arcade — ألعابنا">
+<meta property="og:description" content="9 free, smart, fun browser games for everyone. 9 ألعاب مجانية للجميع.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+:root{
+  --bg:#0b0e1a; --bg2:#121627; --card:#171c31; --card2:#1d2340;
+  --text:#eef1ff; --dim:#9aa3c7; --accent:#7c5cff; --accent2:#00d4ff;
+  --good:#2ee6a8; --bad:#ff5c7a; --warn:#ffc95c;
+  --radius:18px;
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  background:radial-gradient(1200px 800px at 80% -10%, #1c2350 0%, var(--bg) 55%) fixed, var(--bg);
+  color:var(--text);
+  font-family:"Segoe UI", system-ui, -apple-system, "Noto Kufi Arabic", "Helvetica Neue", Arial, sans-serif;
+  min-height:100%;
+  display:flex; flex-direction:column;
+}
+button{font-family:inherit; cursor:pointer;}
+#app{flex:1; width:100%; max-width:980px; margin:0 auto; padding:0 16px 40px;}
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex; align-items:center; gap:10px;
+  padding:14px 0; position:sticky; top:0; z-index:20;
+  background:linear-gradient(to bottom, var(--bg) 70%, transparent);
+}
+.brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; letter-spacing:.3px;}
+.brand .logo{font-size:26px; filter:drop-shadow(0 2px 8px rgba(124,92,255,.6));}
+.brand small{display:block; font-size:11px; color:var(--dim); font-weight:500;}
+.spacer{flex:1;}
+.icon-btn{
+  background:var(--card); border:1px solid #2a3160; color:var(--text);
+  border-radius:12px; padding:8px 12px; font-size:15px;
+  transition:transform .12s, background .2s;
+}
+.icon-btn:hover{background:var(--card2); transform:translateY(-1px);}
+select.icon-btn{appearance:none;}
+/* ---------- hero ---------- */
+.hero{text-align:center; padding:34px 10px 26px;}
+.hero h1{
+  font-size:clamp(30px,6vw,52px); font-weight:900; line-height:1.15;
+  background:linear-gradient(90deg, var(--accent), var(--accent2), #ff6ec7);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.hero p{color:var(--dim); margin-top:10px; font-size:clamp(14px,2.4vw,17px);}
+/* ---------- game grid ---------- */
+.grid{
+  display:grid; gap:14px; margin-top:8px;
+  grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));
+}
+.card{
+  position:relative; overflow:hidden;
+  background:linear-gradient(160deg, var(--card2), var(--card));
+  border:1px solid #2a3160; border-radius:var(--radius);
+  padding:18px 14px 14px; text-align:center; color:var(--text);
+  transition:transform .15s, box-shadow .2s, border-color .2s;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+}
+.card:hover{transform:translateY(-4px); border-color:var(--accent); box-shadow:0 10px 30px rgba(124,92,255,.25);}
+.card .emoji{font-size:42px; line-height:1; filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));}
+.card .name{font-weight:800; font-size:16px;}
+.card .desc{color:var(--dim); font-size:12px; min-height:28px;}
+.card .best{
+  font-size:11px; color:var(--warn); background:rgba(255,201,92,.1);
+  border:1px solid rgba(255,201,92,.35); border-radius:20px; padding:2px 10px;
+}
+.card .play-tag{
+  margin-top:4px; font-size:13px; font-weight:700; color:#0b0e1a;
+  background:linear-gradient(90deg, var(--accent2), var(--good));
+  border-radius:10px; padding:6px 18px;
+}
+/* ---------- game view ---------- */
+.game-head{display:flex; align-items:center; gap:10px; padding:10px 0 4px; flex-wrap:wrap;}
+.game-head h2{font-size:22px; font-weight:800;}
+.hud{
+  display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 12px;
+}
+.hud .pill{
+  background:var(--card); border:1px solid #2a3160; border-radius:12px;
+  padding:6px 14px; font-size:14px; font-weight:700; min-width:86px; text-align:center;
+}
+.hud .pill small{display:block; font-size:10px; color:var(--dim); font-weight:600;}
+.stage{
+  position:relative; background:var(--card); border:1px solid #2a3160;
+  border-radius:var(--radius); padding:12px; overflow:hidden;
+}
+canvas{display:block; margin:0 auto; border-radius:12px; touch-action:none; max-width:100%;}
+.help{color:var(--dim); font-size:13px; text-align:center; margin-top:10px; line-height:1.7;}
+.controls-row{display:flex; justify-content:center; gap:10px; margin-top:12px; flex-wrap:wrap;}
+.big-btn{
+  border:none; border-radius:14px; padding:12px 26px; font-size:16px; font-weight:800;
+  color:#0b0e1a; background:linear-gradient(90deg, var(--accent2), var(--good));
+  transition:transform .12s, filter .2s;
+}
+.big-btn:hover{transform:translateY(-2px); filter:brightness(1.1);}
+.ghost-btn{
+  background:var(--card2); border:1px solid #2a3160; color:var(--text);
+  border-radius:14px; padding:12px 20px; font-size:15px; font-weight:700;
+}
+.ghost-btn:hover{border-color:var(--accent);}
+/* overlay */
+.overlay{
+  position:absolute; inset:0; z-index:5;
+  background:rgba(9,11,22,.86); backdrop-filter:blur(4px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+  border-radius:var(--radius); text-align:center; padding:20px;
+}
+.overlay h3{font-size:26px; font-weight:900;}
+.overlay .score-line{font-size:18px; color:var(--dim);}
+.overlay .score-line b{color:var(--warn); font-size:22px;}
+.overlay .newbest{color:var(--good); font-weight:800; font-size:14px;}
+/* mobile dpad */
+.dpad{display:none; margin:14px auto 0; width:170px; grid-template-columns:repeat(3,1fr); gap:6px;}
+.dpad button{
+  background:var(--card2); border:1px solid #2a3160; color:var(--text);
+  border-radius:12px; font-size:20px; padding:12px 0; user-select:none;
+}
+.dpad button:active{background:var(--accent);}
+@media (pointer:coarse){ .dpad{display:grid;} }
+/* tiles / boards */
+.tile-grid{display:grid; gap:8px; margin:0 auto; touch-action:none; user-select:none;}
+.mim{display:flex; align-items:center; justify-content:center; border-radius:12px; font-weight:800;}
+/* footer */
+footer{
+  text-align:center; color:var(--dim); font-size:13px; padding:26px 16px 34px;
+  border-top:1px solid #1d2340; margin-top:10px;
+}
+footer a{color:var(--accent2); text-decoration:none;}
+footer a:hover{text-decoration:underline;}
+.toast{
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  background:var(--card2); border:1px solid var(--accent); color:var(--text);
+  padding:10px 22px; border-radius:30px; font-size:14px; z-index:50;
+  opacity:0; transition:opacity .25s; pointer-events:none;
+}
+.toast.show{opacity:1;}
+.fade-in{animation:fadein .3s ease;}
+@keyframes fadein{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+.pop{animation:pop .18s ease;}
+@keyframes pop{0%{transform:scale(.6);}70%{transform:scale(1.08);}100%{transform:scale(1);}}
+.shake{animation:shake .3s;}
+@keyframes shake{0%,100%{transform:none;}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ================= i18n ================= */
+const LANGS = {
+  ar:{dir:'rtl', name:'العربية', appName:'ألعابنا', tagline:'ألعاب ذكية وممتعة، مجاناً، للجميع وفي كل مكان', play:'العب', best:'الأفضل', score:'النقاط', level:'المستوى', time:'الوقت', moves:'الحركات', lives:'المحاولات', gameOver:'انتهت اللعبة', playAgain:'العب مجدداً', share:'شارك نتيجتك', back:'الألعاب', sound:'الصوت', newBest:'رقم قياسي جديد!', how:'طريقة اللعب', start:'ابدأ', you:'أنت', ai:'الحاسوب', draw:'تعادل', wins:'فوز', losses:'خسارة', draws:'تعادلات', easy:'سهل', medium:'متوسط', hard:'صعب', correct:'صحيح!', wrong:'خطأ',
+    g_echo_n:'مسار الصدى', g_echo_d:'احفظ المسار وأعد تتبعه', g_echo_h:'شاهد الخلايا وهي تضيء بالترتيب، ثم اضغطها بنفس الترتيب. كل مستوى يضيف خطوة جديدة.',
+    g_stroop_n:'لغز الألوان', g_stroop_d:'اضغط لون الحبر وليس الكلمة', g_stroop_h:'ستظهر كلمة لون مكتوبة بحبر بلون آخر. اضغط زر لون الحبر قبل انتهاء الوقت. لديك 30 ثانية.',
+    g_math_n:'سباق الحساب', g_math_d:'حل بسرعة قبل نهاية الوقت', g_math_h:'أجب على أكبر عدد من المسائل خلال 60 ثانية. كل إجابة صحيحة متتالية ترفع المستوى والنقاط.',
+    g_snake_n:'الثعبان', g_snake_d:'كُل واكبر دون أن تصطدم', g_snake_h:'حرّك الثعبان بالأسهم أو بالسحب أو بأزرار الاتجاهات. كل تفاحة تزيد طولك وسرعتك.',
+    g_m2048_n:'دمج 2048', g_m2048_d:'ادمج الأرقام حتى 2048', g_m2048_h:'اسحب أو استخدم الأسهم لتحريك كل البلاطات. البلاطتان المتشابهتان تندمجان. اصل إلى 2048!',
+    g_memory_n:'لعبة الذاكرة', g_memory_d:'طابق الأزواج بأقل حركات', g_memory_h:'اقلب بطاقتين في كل حركة وطابق الأزواج المتشابهة. أنهِ اللوحة بأقل عدد حركات وأسرع وقت.',
+    g_blocks_n:'بناء المكعبات', g_blocks_d:'رتّب القطع وأكمل الصفوف', g_blocks_h:'حرّك القطع المتساقطة ودوّرها لإكمال الصفوف. كل 10 صفوف ترفع المستوى والسرعة.',
+    g_falcon_n:'انقضاض الصقر', g_falcon_d:'حلّق بين الأبراج بلا اصطدام', g_falcon_h:'اضغط الشاشة أو المسافة ليرفرف الصقر. تجاوز أكبر عدد من الأبراج.',
+    g_ttt_n:'إكس أو', g_ttt_d:'تحدَّ الحاسوب بثلاث صعوبات', g_ttt_h:'ضع ثلاث علامات على خط واحد قبل الحاسوب. المستوى الصعب لا يُهزم!',
+    shared:'سجّلت {score} نقطة في {game}! جرّب أن تتغلب عليّ:',
+    footer:'صُنعت بحب من فريق أسواق العرب', followUs:'متجرنا'},
+  en:{dir:'ltr', name:'English', appName:'Our Arcade', tagline:'Smart, fun, free games for everyone, everywhere', play:'Play', best:'Best', score:'Score', level:'Level', time:'Time', moves:'Moves', lives:'Lives', gameOver:'Game over', playAgain:'Play again', share:'Share your score', back:'Games', sound:'Sound', newBest:'New best!', how:'How to play', start:'Start', you:'You', ai:'Computer', draw:'Draw', wins:'Wins', losses:'Losses', draws:'Draws', easy:'Easy', medium:'Medium', hard:'Hard', correct:'Correct!', wrong:'Wrong',
+    g_echo_n:'Echo Path', g_echo_d:'Memorize the path, retrace it', g_echo_h:'Watch the cells light up in order, then tap them in the same order. Each level adds a step.',
+    g_stroop_n:'Color Rush', g_stroop_d:'Tap the ink, not the word', g_stroop_h:'A color word appears in a different ink color. Tap the button matching the INK before time runs out. You have 30 seconds.',
+    g_math_n:'Math Sprint', g_math_d:'Solve fast before time ends', g_math_h:'Answer as many problems as you can in 60 seconds. Streaks raise the level and points.',
+    g_snake_n:'Snake', g_snake_d:'Eat, grow, do not crash', g_snake_h:'Steer with arrows, swipe or the D-pad. Every apple makes you longer and faster.',
+    g_m2048_n:'Merge 2048', g_m2048_d:'Merge numbers up to 2048', g_m2048_h:'Swipe or use arrows to move all tiles. Equal tiles merge. Reach 2048!',
+    g_memory_n:'Memory Match', g_memory_d:'Match pairs in few moves', g_memory_h:'Flip two cards per move and match identical pairs. Clear the board in the fewest moves and fastest time.',
+    g_blocks_n:'Block Stack', g_blocks_d:'Stack pieces, clear lines', g_blocks_h:'Move and rotate falling pieces to complete rows. Every 10 rows raises the level and speed.',
+    g_falcon_n:'Falcon Dash', g_falcon_d:'Fly between the towers', g_falcon_h:'Tap the screen or press space to flap. Pass as many towers as you can.',
+    g_ttt_n:'Tic-Tac-Toe', g_ttt_d:'Beat the computer, 3 levels', g_ttt_h:'Get three marks in a row before the computer. Hard mode is unbeatable!',
+    shared:'I scored {score} in {game}! Try to beat me:',
+    footer:'Made with love by the Arab Markets team', followUs:'Our store'},
+  es:{dir:'ltr', name:'Español', appName:'Nuestro Arcade', tagline:'Juegos inteligentes y gratis para todos, en todas partes', play:'Jugar', best:'Récord', score:'Puntos', level:'Nivel', time:'Tiempo', moves:'Movimientos', lives:'Vidas', gameOver:'Fin del juego', playAgain:'Jugar de nuevo', share:'Comparte tu puntaje', back:'Juegos', sound:'Sonido', newBest:'¡Nuevo récord!', how:'Cómo jugar', start:'Empezar', you:'Tú', ai:'Computadora', draw:'Empate', wins:'Victorias', losses:'Derrotas', draws:'Empates', easy:'Fácil', medium:'Medio', hard:'Difícil', correct:'¡Bien!', wrong:'Mal',
+    g_echo_n:'Camino Eco', g_echo_d:'Memoriza y repite el camino', g_echo_h:'Mira las celdas iluminarse en orden y tócalas en el mismo orden. Cada nivel añade un paso.',
+    g_stroop_n:'Colores Rápidos', g_stroop_d:'Toca la tinta, no la palabra', g_stroop_h:'Una palabra de color aparece en otra tinta. Toca el botón del color de la TINTA. Tienes 30 segundos.',
+    g_math_n:'Sprint Mental', g_math_d:'Resuelve rápido', g_math_h:'Resuelve todo lo que puedas en 60 segundos. Las rachas suben el nivel y los puntos.',
+    g_snake_n:'Serpiente', g_snake_d:'Come y crece sin chocar', g_snake_h:'Muévete con flechas, desliza o usa el D-pad. Cada manzana te hace más largo y veloz.',
+    g_m2048_n:'Fusión 2048', g_m2048_d:'Fusiona números hasta 2048', g_m2048_h:'Desliza o usa flechas. Las fichas iguales se fusionan. ¡Llega a 2048!',
+    g_memory_n:'Memoria', g_memory_d:'Empareja en pocos movimientos', g_memory_h:'Voltea dos cartas por turno y empareja las iguales. Termina con menos movimientos y mejor tiempo.',
+    g_blocks_n:'Bloques', g_blocks_d:'Apila piezas, limpia líneas', g_blocks_h:'Mueve y rota las piezas para completar filas. Cada 10 filas sube el nivel.',
+    g_falcon_n:'Halcón Veloz', g_falcon_d:'Vuela entre las torres', g_falcon_h:'Toca la pantalla o pulsa espacio para aletear. Pasa tantas torres como puedas.',
+    g_ttt_n:'Tres en Raya', g_ttt_d:'Vence a la computadora', g_ttt_h:'Consigue tres en línea antes que la computadora. ¡El difícil es imbatible!',
+    shared:'¡Hice {score} puntos en {game}! Intenta superarme:',
+    footer:'Hecho con cariño por el equipo de Arab Markets', followUs:'Nuestra tienda'},
+  fr:{dir:'ltr', name:'Français', appName:'Notre Arcade', tagline:'Des jeux malins et gratuits pour tous, partout', play:'Jouer', best:'Record', score:'Score', level:'Niveau', time:'Temps', moves:'Coups', lives:'Vies', gameOver:'Partie terminée', playAgain:'Rejouer', share:'Partage ton score', back:'Jeux', sound:'Son', newBest:'Nouveau record !', how:'Comment jouer', start:'Commencer', you:'Toi', ai:'Ordinateur', draw:'Nul', wins:'Victoires', losses:'Défaites', draws:'Nuls', easy:'Facile', medium:'Moyen', hard:'Difficile', correct:'Bravo !', wrong:'Raté',
+    g_echo_n:'Chemin Écho', g_echo_d:'Mémorise et refais le chemin', g_echo_h:'Regarde les cases s’allumer dans l’ordre, puis touche-les dans le même ordre. Chaque niveau ajoute une étape.',
+    g_stroop_n:'Course Couleurs', g_stroop_d:'Touche l’encre, pas le mot', g_stroop_h:'Un mot de couleur apparaît dans une autre encre. Touche le bouton de la couleur de l’ENCRE. Tu as 30 secondes.',
+    g_math_n:'Sprint Maths', g_math_d:'Résous vite', g_math_h:'Réponds à un maximum de calculs en 60 secondes. Les séries augmentent niveau et points.',
+    g_snake_n:'Serpent', g_snake_d:'Mange, grandis, ne crash pas', g_snake_h:'Dirige avec les flèches, glisse ou utilise le D-pad. Chaque pomme te rallonge et t’accélère.',
+    g_m2048_n:'Fusion 2048', g_m2048_d:'Fusionne jusqu’à 2048', g_m2048_h:'Glisse ou utilise les flèches. Les tuiles égales fusionnent. Atteins 2048 !',
+    g_memory_n:'Mémoire', g_memory_d:'Associe les paires', g_memory_h:'Retourne deux cartes par coup et associe les paires. Termine en moins de coups et plus vite.',
+    g_blocks_n:'Blocs', g_blocks_d:'Empile, complète les lignes', g_blocks_h:'Déplace et tourne les pièces pour compléter des lignes. Toutes les 10 lignes, le niveau monte.',
+    g_falcon_n:'Faucon Rapide', g_falcon_d:'Vole entre les tours', g_falcon_h:'Touche l’écran ou espace pour battre des ailes. Passe un max de tours.',
+    g_ttt_n:'Morpion', g_ttt_d:'Bats l’ordinateur, 3 niveaux', g_ttt_h:'Aligne trois symboles avant l’ordinateur. Le difficile est imbattable !',
+    shared:'J’ai fait {score} points à {game} ! Essaie de me battre :',
+    footer:'Fait avec amour par l’équipe Arab Markets', followUs:'Notre boutique'},
+  tr:{dir:'ltr', name:'Türkçe', appName:'Oyunlarımız', tagline:'Herkes için zeki, eğlenceli, ücretsiz oyunlar', play:'Oyna', best:'Rekor', score:'Puan', level:'Seviye', time:'Süre', moves:'Hamle', lives:'Can', gameOver:'Oyun bitti', playAgain:'Tekrar oyna', share:'Skorunu paylaş', back:'Oyunlar', sound:'Ses', newBest:'Yeni rekor!', how:'Nasıl oynanır', start:'Başla', you:'Sen', ai:'Bilgisayar', draw:'Berabere', wins:'Galibiyet', losses:'Mağlubiyet', draws:'Beraberlik', easy:'Kolay', medium:'Orta', hard:'Zor', correct:'Doğru!', wrong:'Yanlış',
+    g_echo_n:'Yankı Yolu', g_echo_d:'Yolu ezberle, tekrarla', g_echo_h:'Hücrelerin sırayla yandığını izle, sonra aynı sırayla dokun. Her seviye bir adım ekler.',
+    g_stroop_n:'Renk Hücumu', g_stroop_d:'Mürekkebe dokun, kelimeye değil', g_stroop_h:'Bir renk kelimesi farklı mürekkeple görünür. MÜREKKEP rengine dokun. 30 saniyen var.',
+    g_math_n:'Matematik Yarışı', g_math_d:'Süre bitmeden çöz', g_math_h:'60 saniyede olabildiğince çok soru çöz. Seriler seviyeyi ve puanı artırır.',
+    g_snake_n:'Yılan', g_snake_d:'Ye, büyü, çarpma', g_snake_h:'Oklarla, kaydırarak veya D-pad ile yönlendir. Her elma seni uzatır ve hızlandırır.',
+    g_m2048_n:'Birleştir 2048', g_m2048_d:'2048’e kadar birleştir', g_m2048_h:'Kaydır veya okları kullan. Eşit taşlar birleşir. 2048’e ulaş!',
+    g_memory_n:'Hafıza', g_memory_d:'Az hamleyle eşleştir', g_memory_h:'Her hamlede iki kart çevir, eşleri bul. En az hamle ve süreyle bitir.',
+    g_blocks_n:'Blok Dizme', g_blocks_d:'Blokları diz, satırları sil', g_blocks_h:'Düşen parçaları hareket ettirip döndür. Her 10 satır seviyeyi artırır.',
+    g_falcon_n:'Şahin Uçuşu', g_falcon_d:'Kulelerin arasından uç', g_falcon_h:'Kanat çırpmak için ekrana dokun veya boşluk bas. Olabildiğince çok kule geç.',
+    g_ttt_n:'XOX', g_ttt_d:'Bilgisayarı yen, 3 seviye', g_ttt_h:'Bilgisayardan önce üç işareti hizala. Zor mod yenilmez!',
+    shared:'{game} oyununda {score} puan yaptım! Beni geçmeyi dene:',
+    footer:'Arab Markets ekibinden sevgiyle', followUs:'Mağazamız'},
+  hi:{dir:'ltr', name:'हिन्दी', appName:'हमारे गेम्स', tagline:'सबके लिए स्मार्ट, मज़ेदार, मुफ़्त गेम्स', play:'खेलें', best:'सर्वश्रेष्ठ', score:'अंक', level:'स्तर', time:'समय', moves:'चालें', lives:'जान', gameOver:'खेल ख़त्म', playAgain:'फिर खेलें', share:'स्कोर साझा करें', back:'गेम्स', sound:'ध्वनि', newBest:'नया रिकॉर्ड!', how:'कैसे खेलें', start:'शुरू', you:'आप', ai:'कंप्यूटर', draw:'बराबर', wins:'जीत', losses:'हार', draws:'बराबर', easy:'आसान', medium:'मध्यम', hard:'कठिन', correct:'सही!', wrong:'ग़लत',
+    g_echo_n:'इको पाथ', g_echo_d:'रास्ता याद करें, दोहराएँ', g_echo_h:'घरों को क्रम से जलते देखें, फिर उसी क्रम में टैप करें। हर स्तर एक कदम जोड़ता है।',
+    g_stroop_n:'कलर रश', g_stroop_d:'शब्द नहीं, स्याही टैप करें', g_stroop_h:'रंग का शब्द दूसरी स्याही में दिखता है। स्याही के रंग का बटन दबाएँ। 30 सेकंड हैं।',
+    g_math_n:'मैथ स्प्रिंट', g_math_d:'समय से पहले हल करें', g_math_h:'60 सेकंड में जितना हो सके हल करें। लगातार सही जवाब स्तर और अंक बढ़ाते हैं।',
+    g_snake_n:'साँप', g_snake_d:'खाओ, बढ़ो, मत टकराओ', g_snake_h:'तीरों, स्वाइप या डी-पैड से चलाएँ। हर सेब आपको लंबा और तेज़ बनाता है।',
+    g_m2048_n:'मर्ज 2048', g_m2048_d:'2048 तक मिलाएँ', g_m2048_h:'स्वाइप या तीर कुंजियाँ। बराबर टाइलें मिलती हैं। 2048 पहुँचें!',
+    g_memory_n:'मेमोरी मैच', g_memory_d:'कम चालों में जोड़े मिलाएँ', g_memory_h:'हर चाल में दो कार्ड पलटें और जोड़े मिलाएँ। कम चाल और तेज़ समय में पूरा करें।',
+    g_blocks_n:'ब्लॉक स्टैक', g_blocks_d:'पीस रखें, लाइनें साफ़ करें', g_blocks_h:'गिरते पीस घुमाएँ और रखें। हर 10 लाइन पर स्तर बढ़ता है।',
+    g_falcon_n:'बाज़ की उड़ान', g_falcon_d:'मीनारों के बीच उड़ें', g_falcon_h:'पंख फड़फड़ाने को स्क्रीन टैप या स्पेस दबाएँ। ज़्यादा से ज़्यादा मीनारें पार करें।',
+    g_ttt_n:'टिक-टैक-टो', g_ttt_d:'कंप्यूटर को हराएँ, 3 स्तर', g_ttt_h:'कंप्यूटर से पहले तीन निशान लगाएँ। कठिन मोड अजेय है!',
+    shared:'मैंने {game} में {score} अंक बनाए! मुझे हराकर दिखाओ:',
+    footer:'Arab Markets टीम की तरफ़ से प्यार के साथ', followUs:'हमारी दुकान'}
+};
+const COLOR_WORDS = {
+  ar:['أحمر','أزرق','أخضر','أصفر'], en:['RED','BLUE','GREEN','YELLOW'],
+  es:['ROJO','AZUL','VERDE','AMARILLO'], fr:['ROUGE','BLEU','VERT','JAUNE'],
+  tr:['KIRMIZI','MAVİ','YEŞİL','SARI'], hi:['लाल','नीला','हरा','पीला']
+};
+const COLOR_HEX = ['#ff5c7a','#4f8cff','#2ee6a8','#ffc95c'];
+
+let LANG = localStorage.getItem('arcade.lang') || ((navigator.language||'en').slice(0,2));
+if(!LANGS[LANG]) LANG = 'en';
+function T(){ return LANGS[LANG]; }
+function applyDir(){ document.documentElement.lang = LANG; document.documentElement.dir = T().dir; }
+
+/* ================= utils ================= */
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function bestKey(id){ return 'arcade.best.'+id; }
+function getBest(id){ return +(localStorage.getItem(bestKey(id))||0); }
+function setBest(id,v){ localStorage.setItem(bestKey(id), v); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), 1800); }
+function fmtShare(game, score){
+  const msg = T().shared.replace('{score}', score).replace('{game}', game);
+  return msg + ' ' + location.origin + location.pathname + '#g/' + currentGameId;
+}
+function shareScore(game, score){
+  const text = fmtShare(game, score);
+  if(navigator.share){ navigator.share({text}).catch(()=>{}); }
+  else { window.open('https://wa.me/?text='+encodeURIComponent(text), '_blank'); }
+}
+/* sound */
+let audioCtx=null, muted = localStorage.getItem('arcade.mute')==='1';
+function beep(freq=440, dur=0.08, type='sine', vol=0.15){
+  if(muted) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sfx = {
+  tap:()=>beep(520,.06,'triangle'),
+  good:()=>{beep(660,.09,'sine'); setTimeout(()=>beep(880,.12,'sine'),70);},
+  bad:()=>beep(160,.18,'sawtooth',.12),
+  step:()=>beep(340+Math.random()*120,.05,'square',.06),
+  over:()=>{beep(300,.15,'sawtooth',.12); setTimeout(()=>beep(200,.25,'sawtooth',.12),120);},
+  win:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,'sine'),i*90));}
+};
+/* swipe helper */
+function onSwipe(elm, cb){
+  let x0=0,y0=0,active=false;
+  elm.addEventListener('touchstart',e=>{const t=e.touches[0]; x0=t.clientX; y0=t.clientY; active=true;},{passive:true});
+  elm.addEventListener('touchend',e=>{
+    if(!active) return; active=false;
+    const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
+    if(Math.abs(dx)<24 && Math.abs(dy)<24) return;
+    cb(Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up'));
+  },{passive:true});
+}
+function makeCanvas(container, w, h){
+  const c=document.createElement('canvas');
+  const dpr=Math.min(window.devicePixelRatio||1, 2);
+  const maxW=Math.min(container.clientWidth-24||w, w);
+  c.style.width=maxW+'px'; c.style.height=(maxW*h/w)+'px';
+  c.width=maxW*dpr; c.height=maxW*h/w*dpr;
+  const ctx=c.getContext('2d'); ctx.scale(dpr*maxW/w, dpr*maxW/w);
+  container.appendChild(c);
+  return {c, ctx, W:w, H:h};
+}
+/* ================= shared game helpers ================= */
+let currentGameId=null;
+function showOverlay(stage, opts){
+  hideOverlay(stage);
+  const ov=el('div','overlay fade-in');
+  ov.appendChild(el('h3',null,esc(opts.title)));
+  (opts.lines||[]).forEach(l=>ov.appendChild(el('div','score-line',l)));
+  if(opts.newBest) ov.appendChild(el('div','newbest','🏆 '+esc(T().newBest)));
+  const row=el('div','controls-row');
+  const again=el('button','big-btn',esc(T().playAgain));
+  again.onclick=()=>{hideOverlay(stage); opts.onRestart&&opts.onRestart();};
+  row.appendChild(again);
+  if(opts.score!=null){
+    const sh=el('button','ghost-btn','📤 '+esc(T().share));
+    sh.onclick=()=>shareScore(opts.gameName, opts.score);
+    row.appendChild(sh);
+  }
+  const home=el('button','ghost-btn',esc(T().back));
+  home.onclick=()=>{location.hash='';};
+  row.appendChild(home);
+  ov.appendChild(row);
+  stage.appendChild(ov);
+}
+function hideOverlay(stage){ const ov=$('.overlay',stage); if(ov) ov.remove(); }
+function scoreLine(label, val){ return esc(label)+': <b>'+val+'</b>'; }
+function finishGame(stage, id, gameName, score, onRestart, extraLines){
+  const prev=getBest(id); let isNew=false;
+  if(score>prev){ setBest(id,score); isNew=true; }
+  sfx.over();
+  showOverlay(stage,{title:T().gameOver, score, gameName, newBest:isNew, onRestart,
+    lines:[scoreLine(T().score, score), scoreLine(T().best, Math.max(score,prev))].concat(extraLines||[])});
+}
+
+/* ================= 1. Echo Path ================= */
+const G_echo = {
+  id:'echo', emoji:'🔮',
+  name:()=>T().g_echo_n, desc:()=>T().g_echo_d, help:()=>T().g_echo_h,
+  mount(stage){
+    const SIZE=5;
+    const grid=el('div','tile-grid');
+    grid.style.gridTemplateColumns='repeat('+SIZE+',1fr)';
+    grid.style.maxWidth='340px';
+    const cells=[];
+    for(let i=0;i<SIZE*SIZE;i++){
+      const c=el('button','mim');
+      c.style.cssText='aspect-ratio:1;background:#1d2340;border:1px solid #2a3160;font-size:22px;transition:background .15s, transform .1s;';
+      c.dataset.i=i;
+      grid.appendChild(c); cells.push(c);
+    }
+    stage.appendChild(grid);
+    const info=el('div','help'); stage.appendChild(info);
+    const startRow=el('div','controls-row');
+    const startBtn=el('button','big-btn',esc(T().start));
+    startRow.appendChild(startBtn); stage.appendChild(startRow);
+
+    let path=[], input=0, level=0, score=0, lives=3, accepting=false, dead=false, timers=[];
+
+    function hud(){ info.innerHTML=esc(T().level)+' <b>'+level+'</b> &nbsp;•&nbsp; '+esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().lives)+' <b>'+'❤️'.repeat(lives)+'</b>'; }
+    function later(fn,ms){ const t=setTimeout(fn,ms); timers.push(t); }
+    function flash(i, good){
+      const c=cells[i];
+      c.style.background = good===false ? '#ff5c7a' : '#7c5cff';
+      c.style.transform='scale(1.08)';
+      later(()=>{c.style.background='#1d2340'; c.style.transform='';}, 380);
+    }
+    function neighbors(idx){
+      const r=Math.floor(idx/SIZE), c=idx%SIZE, out=[];
+      if(r>0)out.push(idx-SIZE); if(r<SIZE-1)out.push(idx+SIZE);
+      if(c>0)out.push(idx-1); if(c<SIZE-1)out.push(idx+1);
+      return out;
+    }
+    function buildPath(){
+      path=[Math.floor(Math.random()*SIZE*SIZE)];
+      const target=2+level;
+      while(path.length<target){
+        const opts=neighbors(path[path.length-1]).filter(n=>!path.includes(n));
+        if(!opts.length) break;
+        path.push(opts[Math.floor(Math.random()*opts.length)]);
+      }
+    }
+    function playPath(){
+      accepting=false; input=0;
+      path.forEach((cellIdx,k)=>{
+        later(()=>{ flash(cellIdx); beep(300+k*60,.12,'sine'); }, 600*(k+1));
+      });
+      later(()=>{ accepting=true; }, 600*(path.length+1));
+    }
+    function nextLevel(){
+      level++; buildPath(); hud(); playPath();
+    }
+    function start(){
+      dead=false; level=0; score=0; lives=3;
+      startRow.style.display='none';
+      nextLevel();
+    }
+    function gameOver(){
+      dead=true;
+      finishGame(stage,'echo',G_echo.name(),score,start,[scoreLine(T().level,level)]);
+    }
+    grid.addEventListener('click',e=>{
+      const btn=e.target.closest('button'); if(!btn||!accepting||dead) return;
+      const i=+btn.dataset.i;
+      if(i===path[input]){
+        flash(i); sfx.step(); input++;
+        if(input===path.length){
+          accepting=false;
+          score+= level*100 + lives*10;
+          sfx.good();
+          hud();
+          later(nextLevel, 700);
+        }
+      } else {
+        flash(i,false); sfx.bad(); lives--;
+        hud(); accepting=false;
+        if(lives<=0){ later(gameOver, 500); }
+        else later(playPath, 800);
+      }
+    });
+    startBtn.onclick=()=>{ sfx.tap(); start(); };
+    hud();
+    return ()=>{ timers.forEach(clearTimeout); };
+  }
+};
+
+/* ================= 2. Color Rush (Stroop) ================= */
+const G_stroop = {
+  id:'stroop', emoji:'🎨',
+  name:()=>T().g_stroop_n, desc:()=>T().g_stroop_d, help:()=>T().g_stroop_h,
+  mount(stage){
+    const wrap=el('div'); wrap.style.textAlign='center';
+    const timeBar=el('div'); timeBar.style.cssText='height:8px;background:#1d2340;border-radius:6px;overflow:hidden;margin-bottom:18px;';
+    const timeFill=el('div'); timeFill.style.cssText='height:100%;width:100%;background:linear-gradient(90deg,#00d4ff,#2ee6a8);transition:width .2s linear;';
+    timeBar.appendChild(timeFill); wrap.appendChild(timeBar);
+    const word=el('div'); word.style.cssText='font-size:clamp(40px,10vw,72px);font-weight:900;min-height:1.3em;letter-spacing:2px;';
+    wrap.appendChild(word);
+    const feed=el('div'); feed.style.cssText='height:24px;font-weight:800;margin:6px 0;';
+    wrap.appendChild(feed);
+    const btns=el('div'); btns.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:14px auto 0;';
+    wrap.appendChild(btns);
+    const info=el('div','help'); wrap.appendChild(info);
+    const startRow=el('div','controls-row');
+    const startBtn=el('button','big-btn',esc(T().start));
+    startRow.appendChild(startBtn); wrap.appendChild(startRow);
+    stage.appendChild(wrap);
+
+    let score=0, left=30, ink=0, timer=null, playing=false;
+
+    function words(){ return COLOR_WORDS[LANG]||COLOR_WORDS.en; }
+    function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().time)+' <b>'+Math.max(0,left.toFixed(0))+'s</b>'; }
+    function round(){
+      const w=words();
+      const wi=Math.floor(Math.random()*4);
+      ink=Math.floor(Math.random()*4);
+      word.textContent=w[wi];
+      word.style.color=COLOR_HEX[ink];
+      word.classList.remove('pop'); void word.offsetWidth; word.classList.add('pop');
+      feed.textContent='';
+    }
+    function buildButtons(){
+      btns.innerHTML='';
+      words().forEach((label,i)=>{
+        const b=el('button','mim',esc(label));
+        b.style.cssText='padding:16px 0;font-size:17px;border-radius:14px;border:2px solid '+COLOR_HEX[i]+';background:rgba(255,255,255,.04);color:'+COLOR_HEX[i]+';';
+        b.onclick=()=>pick(i);
+        btns.appendChild(b);
+      });
+    }
+    function pick(i){
+      if(!playing) return;
+      if(i===ink){ score++; feed.textContent='✅ '+T().correct; feed.style.color='#2ee6a8'; sfx.good(); }
+      else { score=Math.max(0,score-1); feed.textContent='❌ '+T().wrong; feed.style.color='#ff5c7a'; sfx.bad(); word.classList.add('shake'); setTimeout(()=>word.classList.remove('shake'),300); }
+      hud(); round();
+    }
+    function tick(){
+      left-=0.1;
+      timeFill.style.width=Math.max(0,left/30*100)+'%';
+      hud();
+      if(left<=0){ end(); }
+    }
+    function start(){
+      score=0; left=30; playing=true;
+      startRow.style.display='none'; buildButtons(); round(); hud();
+      timer=setInterval(tick,100);
+    }
+    function end(){
+      playing=false; clearInterval(timer); timer=null;
+      finishGame(stage,'stroop',G_stroop.name(),score,start);
+    }
+    startBtn.onclick=()=>{ sfx.tap(); start(); };
+    hud();
+    return ()=>{ if(timer) clearInterval(timer); };
+  }
+};
+
+/* ================= 3. Math Sprint ================= */
+const G_math = {
+  id:'math', emoji:'⚡',
+  name:()=>T().g_math_n, desc:()=>T().g_math_d, help:()=>T().g_math_h,
+  mount(stage){
+    const wrap=el('div'); wrap.style.textAlign='center';
+    const timeBar=el('div'); timeBar.style.cssText='height:8px;background:#1d2340;border-radius:6px;overflow:hidden;margin-bottom:14px;';
+    const timeFill=el('div'); timeFill.style.cssText='height:100%;width:100%;background:linear-gradient(90deg,#ffc95c,#ff6ec7);transition:width .2s linear;';
+    timeBar.appendChild(timeFill); wrap.appendChild(timeBar);
+    const q=el('div'); q.style.cssText='font-size:clamp(34px,9vw,58px);font-weight:900;min-height:1.4em;direction:ltr;';
+    wrap.appendChild(q);
+    const feed=el('div'); feed.style.cssText='height:24px;font-weight:800;margin:4px 0;'; wrap.appendChild(feed);
+    const btns=el('div'); btns.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:12px auto 0;'; wrap.appendChild(btns);
+    const info=el('div','help'); wrap.appendChild(info);
+    const startRow=el('div','controls-row');
+    const startBtn=el('button','big-btn',esc(T().start));
+    startRow.appendChild(startBtn); wrap.appendChild(startRow);
+    stage.appendChild(wrap);
+
+    let score=0, streak=0, solved=0, left=60, answer=0, timer=null, playing=false;
+
+    function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().time)+' <b>'+Math.max(0,Math.ceil(left))+'s</b> &nbsp;•&nbsp; '+esc(T().level)+' <b>'+lvl()+'</b>'; }
+    function lvl(){ return 1+Math.floor(streak/5); }
+    function gen(){
+      const L=lvl();
+      const ops = L<2?['+','-'] : L<4?['+','-','×'] : ['+','-','×','÷'];
+      const op=ops[Math.floor(Math.random()*ops.length)];
+      let a,b;
+      if(op==='+'){ a=rnd(5,20*L); b=rnd(5,20*L); answer=a+b; }
+      else if(op==='-'){ a=rnd(10,30*L); b=rnd(1,a); answer=a-b; }
+      else if(op==='×'){ a=rnd(2,3+2*L); b=rnd(2,9+L); answer=a*b; }
+      else { b=rnd(2,9+L); answer=rnd(2,9+L); a=b*answer; }
+      q.textContent=a+' '+op+' '+b+' = ?';
+      q.classList.remove('pop'); void q.offsetWidth; q.classList.add('pop');
+      const opts=new Set([answer]);
+      while(opts.size<4){
+        const delta=rnd(1,Math.max(3,Math.abs(answer)/2|0))*(Math.random()<.5?-1:1);
+        if(answer+delta>=0) opts.add(answer+delta);
+      }
+      const arr=[...opts].sort(()=>Math.random()-.5);
+      btns.innerHTML='';
+      arr.forEach(v=>{
+        const b=el('button','mim',v);
+        b.style.cssText='padding:16px 0;font-size:20px;font-weight:800;border-radius:14px;border:1px solid #2a3160;background:#1d2340;color:#eef1ff;';
+        b.onclick=()=>pick(v,b);
+        btns.appendChild(b);
+      });
+    }
+    function rnd(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+    function pick(v,btn){
+      if(!playing) return;
+      if(v===answer){
+        streak++; solved++;
+        score+= 10*lvl();
+        feed.textContent='✅ +'+10*lvl(); feed.style.color='#2ee6a8'; sfx.good();
+      } else {
+        streak=0;
+        feed.textContent='❌ '+answer; feed.style.color='#ff5c7a'; sfx.bad();
+        btn.style.borderColor='#ff5c7a';
+      }
+      hud(); gen();
+    }
+    function tick(){ left-=0.1; timeFill.style.width=Math.max(0,left/60*100)+'%'; hud(); if(left<=0) end(); }
+    function start(){
+      score=0; streak=0; solved=0; left=60; playing=true;
+      startRow.style.display='none'; gen(); hud();
+      timer=setInterval(tick,100);
+    }
+    function end(){
+      playing=false; clearInterval(timer); timer=null;
+      finishGame(stage,'math',G_math.name(),score,start,[scoreLine('✅',solved)]);
+    }
+    startBtn.onclick=()=>{ sfx.tap(); start(); };
+    hud();
+    return ()=>{ if(timer) clearInterval(timer); };
+  }
+};
+/* ================= 4. Snake ================= */
+const G_snake = {
+  id:'snake', emoji:'🐍',
+  name:()=>T().g_snake_n, desc:()=>T().g_snake_d, help:()=>T().g_snake_h,
+  mount(stage){
+    const holder=el('div'); stage.appendChild(holder);
+    const {c,ctx,W,H}=makeCanvas(holder, 400, 400);
+    const info=el('div','help'); stage.appendChild(info);
+    const dpad=el('div','dpad');
+    dpad.innerHTML='<span></span><button data-d="up">▲</button><span></span><button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button>';
+    stage.appendChild(dpad);
+    const startRow=el('div','controls-row');
+    const startBtn=el('button','big-btn',esc(T().start));
+    startRow.appendChild(startBtn); stage.appendChild(startRow);
+
+    const N=20, CELL=W/N;
+    let snake, dir, pendDir, food, score, speed, loop=null, alive=false, started=false;
+
+    function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().best)+' <b>'+Math.max(score,getBest('snake'))+'</b>'; }
+    function placeFood(){
+      while(true){
+        const f={x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N)};
+        if(!snake.some(s=>s.x===f.x&&s.y===f.y)) return f;
+      }
+    }
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle='#121627'; ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle='rgba(255,255,255,.03)';
+      for(let i=1;i<N;i++){ ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,H); ctx.moveTo(0,i*CELL); ctx.lineTo(W,i*CELL); ctx.stroke(); }
+      ctx.font=(CELL*0.8)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🍎', food.x*CELL+CELL/2, food.y*CELL+CELL/2+1);
+      snake.forEach((s,i)=>{
+        const t=i/snake.length;
+        ctx.fillStyle = i===0 ? '#2ee6a8' : 'rgba(46,230,168,'+(0.9-t*0.55)+')';
+        const pad=i===0?1:2;
+        roundRect(ctx, s.x*CELL+pad, s.y*CELL+pad, CELL-2*pad, CELL-2*pad, 6);
+        ctx.fill();
+      });
+    }
+    function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+    function step(){
+      dir=pendDir;
+      const head={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+      if(head.x<0||head.y<0||head.x>=N||head.y>=N||snake.some(s=>s.x===head.x&&s.y===head.y)){
+        alive=false; clearInterval(loop); loop=null;
+        finishGame(stage,'snake',G_snake.name(),score,start);
+        return;
+      }
+      snake.unshift(head);
+      if(head.x===food.x&&head.y===food.y){
+        score+=10; sfx.good(); food=placeFood();
+        if(snake.length%5===0 && speed>70){ speed-=8; clearInterval(loop); loop=setInterval(step,speed); }
+      } else { snake.pop(); sfx.step(); }
+      hud(); draw();
+    }
+    function setDir(d){
+      const D={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[d];
+      if(!D) return;
+      if(snake && (D.x!==-dir.x || D.y!==-dir.y)) pendDir=D;
+    }
+    function start(){
+      snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];
+      dir=pendDir={x:1,y:0};
+      score=0; speed=170; alive=true; started=true;
+      food=placeFood();
+      startRow.style.display='none';
+      hud(); draw();
+      if(loop) clearInterval(loop);
+      loop=setInterval(step,speed);
+    }
+    const keyH=e=>{
+      if(!started) return;
+      const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+      if(m[e.key]){ e.preventDefault(); setDir(m[e.key]); }
+    };
+    document.addEventListener('keydown',keyH);
+    const swipeH=d=>setDir(d); onSwipe(c,swipeH);
+    dpad.addEventListener('click',e=>{const b=e.target.closest('button'); if(b) setDir(b.dataset.d);});
+    startBtn.onclick=()=>{ sfx.tap(); start(); };
+    hud(); draw();
+    return ()=>{ if(loop) clearInterval(loop); document.removeEventListener('keydown',keyH); };
+  }
+};
+
+/* ================= 5. Merge 2048 ================= */
+const G_m2048 = {
+  id:'m2048', emoji:'🔢',
+  name:()=>T().g_m2048_n, desc:()=>T().g_m2048_d, help:()=>T().g_m2048_h,
+  mount(stage){
+    const wrap=el('div'); wrap.style.textAlign='center';
+    const grid=el('div','tile-grid');
+    grid.style.cssText='grid-template-columns:repeat(4,1fr);max-width:360px;gap:8px;touch-action:none;';
+    wrap.appendChild(grid);
+    const info=el('div','help'); wrap.appendChild(info);
+    const startRow=el('div','controls-row');
+    const startBtn=el('button','big-btn',esc(T().start));
+    startRow.appendChild(startBtn); wrap.appendChild(startRow);
+    stage.appendChild(wrap);
+
+    const TILEC={2:['#3b4266','#fff'],4:['#4a5390','#fff'],8:['#7c5cff','#fff'],16:['#9d4edd','#fff'],32:['#ff6ec7','#fff'],64:['#ff5c7a','#fff'],128:['#ffc95c','#1a1a2e'],256:['#ffb347','#1a1a2e'],512:['#2ee6a8','#1a1a2e'],1024:['#00d4ff','#1a1a2e'],2048:['#ffd700','#1a1a2e']};
+    let board, score, won, playing=false;
+
+    function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().best)+' <b>'+Math.max(score,getBest('m2048'))+'</b>'; }
+    function emptyBoard(){ return Array.from({length:4},()=>[0,0,0,0]); }
+    function addTile(){
+      const empt=[];
+      board.forEach((row,r)=>row.forEach((v,c)=>{ if(!v) empt.push([r,c]); }));
+      if(!empt.length) return;
+      const [r,c]=empt[Math.floor(Math.random()*empt.length)];
+      board[r][c]=Math.random()<0.9?2:4;
+    }
+    function render(){
+      grid.innerHTML='';
+      board.flat().forEach(v=>{
+        const t=el('div','mim', v? v : '');
+        const [bg,fg]=TILEC[v]||['#ffd700','#1a1a2e'];
+        t.style.cssText='aspect-ratio:1;border-radius:12px;font-size:'+(v>=1024?'22px':v>=128?'26px':'30px')+';font-weight:900;background:'+(v?bg:'#121627')+';color:'+fg+';border:1px solid #2a3160;';
+        if(v) t.classList.add('pop');
+        grid.appendChild(t);
+      });
+    }
+    function slide(row){
+      let arr=row.filter(v=>v), gained=0;
+      for(let i=0;i<arr.length-1;i++){
+        if(arr[i]===arr[i+1]){ arr[i]*=2; gained+=arr[i]; if(arr[i]===2048) won=true; arr.splice(i+1,1); }
+      }
+      while(arr.length<4) arr.push(0);
+      return {arr,gained};
+    }
+    function move(dir){
+      if(!playing) return;
+      const before=JSON.stringify(board);
+      let gained=0;
+      const rot=b=>b[0].map((_,i)=>b.map(row=>row[i]));
+      if(dir==='up'||dir==='down') board=rot(board);
+      if(dir==='right'||dir==='down') board=board.map(r=>r.reverse());
+      board=board.map(r=>{ const s=slide(r); gained+=s.gained; return s.arr; });
+      if(dir==='right'||dir==='down') board=board.map(r=>r.reverse());
+      if(dir==='up'||dir==='down') board=rot(board);
+      if(JSON.stringify(board)!==before){
+        score+=gained;
+        if(gained>0) sfx.good(); else sfx.step();
+        addTile(); render(); hud();
+        if(won){ playing=false; finishGame(stage,'m2048',G_m2048.name(),score,start); toast('🎉 2048!'); sfx.win(); return; }
+        if(!movesLeft()){ playing=false; finishGame(stage,'m2048',G_m2048.name(),score,start); }
+      }
+    }
+    function movesLeft(){
+      for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+        if(!board[r][c]) return true;
+        if(c<3&&board[r][c]===board[r][c+1]) return true;
+        if(r<3&&board[r][c]===board[r+1][c]) return true;
+      }
+      return false;
+    }
+    function start(){
+      board=emptyBoard(); score=0; won=false; playing=true;
+      addTile(); addTile();
+      startRow.style.display='none';
+      render(); hud();
+    }
+    const keyH=e=>{
+      const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+      if(m[e.key]){ e.preventDefault(); move(m[e.key]); }
+    };
+    document.addEventListener('keydown',keyH);
+    onSwipe(grid,d=>move(d));
+    startBtn.onclick=()=>{ sfx.tap(); start(); };
+    hud();
+    return ()=>{ document.removeEventListener('keydown',keyH); };
+  }
+};
+
+/* ================= 6. Memory Match ================= */
+const G_memory = {
+  id:'memory', emoji:'🃏',
+  name:()=>T().g_memory_n, desc:()=>T().g_memory_d, help:()=>T().g_memory_h,
+  mount(stage){
+    const EMOJI=['🚀','🌙','⭐','🍉','🎧','🐪','🌴','🔥','💎','🎁','🧭','🏆','🐬','🍩','🌈','⚽','🎲','🛸'];
+    const wrap=el('div'); wrap.style.textAlign='center';
+    const lvlRow=el('div','controls-row');
+    const lvls=[{n:12,cols:4,label:'4×3'},{n:16,cols:4,label:'4×4'},{n:24,cols:6,label:'6×4'}];
+    lvls.forEach((L,i)=>{
+      const b=el('button','ghost-btn',L.label);
+      b.onclick=()=>start(i);
+      lvlRow.appendChild(b);
+    });
+    wrap.appendChild(lvlRow);
+    const grid=el('div','tile-grid'); wrap.appendChild(grid);
+    const info=el('div','help'); wrap.appendChild(info);
+    stage.appendChild(wrap);
+
+    let cards, open, matched, moves, t0, timer=null, lock, playing=false, cols=4;
+
+    function hud(){
+      const t=playing?Math.floor((Date.now()-t0)/1000):0;
+      info.innerHTML=esc(T().moves)+' <b>'+moves+'</b> &nbsp;•&nbsp; '+esc(T().time)+' <b>'+t+'s</b>';
+    }
+    function start(li){
+      const L=lvls[li]; cols=L.cols;
+      const set=EMOJI.slice(0,L.n/2);
+      cards=[...set,...set].sort(()=>Math.random()-.5).map(e=>({e,open:false,done:false}));
+      open=[]; matched=0; moves=0; lock=false; playing=true; t0=Date.now();
+      grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
+      grid.style.maxWidth=cols===6?'420px':'340px';
+      render(); hud();
+      if(timer) clearInterval(timer);
+      timer=setInterval(hud,1000);
+    }
+    function render(){
+      grid.innerHTML='';
+      cards.forEach((cd,i)=>{
+        const b=el('button','mim', cd.open||cd.done ? cd.e : '❔');
+        b.style.cssText='aspect-ratio:1;font-size:'+(cols===6?'24px':'32px')+';border-radius:12px;border:1px solid #2a3160;background:'+(cd.done?'rgba(46,230,168,.15)':cd.open?'#2a3160':'#1d2340')+';';
+        b.onclick=()=>flip(i);
+        grid.appendChild(b);
+      });
+    }
+    function flip(i){
+      if(!playing||lock) return;
+      const cd=cards[i];
+      if(cd.open||cd.done) return;
+      cd.open=true; open.push(i); sfx.tap(); render();
+      if(open.length===2){
+        moves++; hud(); lock=true;
+        const [a,b]=open;
+        if(cards[a].e===cards[b].e){
+          setTimeout(()=>{
+            cards[a].done=cards[b].done=true; matched+=2; open=[]; lock=false; sfx.good(); render();
+            if(matched===cards.length) end();
+          },350);
+        } else {
+          setTimeout(()=>{ cards[a].open=cards[b].open=false; open=[]; lock=false; sfx.bad(); render(); },750);
+        }
+      }
+    }
+    function end(){
+      playing=false; clearInterval(timer); timer=null;
+      const secs=Math.floor((Date.now()-t0)/1000);
+      const score=Math.max(10, 1000 - moves*15 - secs*2);
+      sfx.win();
+      finishGame(stage,'memory',G_memory.name(),score,()=>start(cards.length===12?0:cards.length===16?1:2),
+        [scoreLine(T().moves,moves), scoreLine(T().time,secs+'s')]);
+    }
+    hud();
+    return ()=>{ if(timer) clearInterval(timer); };
+  }
+};
+/* ================= 7. Block Stack (Tetromino) ================= */
+const G_blocks = {
+  id:'blocks', emoji:'🧱',
+  name:()=>T().g_blocks_n, desc:()=>T().g_blocks_d, help:()=>T().g_blocks_h,
+  mount(stage){
+    const holder=el('div'); stage.appendChild(holder);
+    const {c,ctx}=makeCanvas(holder, 300, 600);
+    const CW=300/10, CH=600/20;
+    const info=el('div','help'); stage.appendChild(info);
+    const ctrl=el('div','controls-row');
+    [['◀','left'],['🔄','rot'],['▶','right'],['⬇','down'],['⤓','drop']].forEach(([label,act])=>{
+      const b=el('button','ghost-btn',label); b.style.fontSize='20px';
+      b.onclick=()=>action(act);
+      ctrl.appendChild(b);
+    });
+    stage.appendChild(ctrl);
+    const startRow=el('div','controls-row');
+    const startBtn=el('button','big-btn',esc(T().start));
+    startRow.appendChild(startBtn); stage.appendChild(startRow);
+
+    const COLS=['#7c5cff','#00d4ff','#2ee6a8','#ffc95c','#ff6ec7','#ff5c7a','#4f8cff'];
+    const SHAPES=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
+    let grid2, piece, px, py, pi, score, lines, level, loop=null, playing=false, speed;
+
+    function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().level)+' <b>'+level+'</b> &nbsp;•&nbsp; '+esc(T().best)+' <b>'+Math.max(score,getBest('blocks'))+'</b>'; }
+    function newPiece(){
+      pi=Math.floor(Math.random()*SHAPES.length);
+      piece=SHAPES[pi].map(r=>[...r]);
+      px=3; py=0;
+      if(collide(px,py,piece)){ over(); }
+    }
+    function collide(nx,ny,sh){
+      for(let y=0;y<sh.length;y++)for(let x=0;x<sh[y].length;x++){
+        if(!sh[y][x]) continue;
+        const bx=nx+x, by=ny+y;
+        if(bx<0||bx>=10||by>=20) return true;
+        if(by>=0&&grid2[by][bx]!=null) return true;
+      }
+      return false;
+    }
+    function merge(){
+      piece.forEach((row,y)=>row.forEach((v,x)=>{ if(v&&py+y>=0) grid2[py+y][px+x]=pi; }));
+    }
+    function clearLines(){
+      let n=0;
+      for(let y=19;y>=0;y--){
+        if(grid2[y].every(v=>v!=null)){ grid2.splice(y,1); grid2.unshift(Array(10).fill(null)); n++; y++; }
+      }
+      if(n){
+        lines+=n; score+= [0,100,300,500,800][n]*level;
+        sfx.good();
+        const nl=1+Math.floor(lines/10);
+        if(nl!==level){ level=nl; speed=Math.max(80,700-(level-1)*70); clearInterval(loop); loop=setInterval(tick,speed); }
+      }
+    }
+    function rotate(){
+      const sh=piece[0].map((_,i)=>piece.map(row=>row[i]).reverse());
+      if(!collide(px,py,sh)) piece=sh;
+      else if(!collide(px-1,py,sh)) { px--; piece=sh; }
+      else if(!collide(px+1,py,sh)) { px++; piece=sh; }
+    }
+    function action(act){
+      if(!playing) return;
+      if(act==='left'&&!collide(px-1,py,piece)) px--;
+      else if(act==='right'&&!collide(px+1,py,piece)) px++;
+      else if(act==='rot') rotate();
+      else if(act==='down') tick();
+      else if(act==='drop'){ while(!collide(px,py+1,piece)){ py++; score+=2; } tick(); }
+      sfx.step(); draw();
+    }
+    function tick(){
+      if(!playing) return;
+      if(collide(px,py+1,piece)){
+        merge(); clearLines(); newPiece(); hud();
+      } else py++;
+      draw();
+    }
+    function draw(){
+      ctx.clearRect(0,0,300,600);
+      ctx.fillStyle='#121627'; ctx.fillRect(0,0,300,600);
+      ctx.strokeStyle='rgba(255,255,255,.04)';
+      for(let x=1;x<10;x++){ ctx.beginPath(); ctx.moveTo(x*CW,0); ctx.lineTo(x*CW,600); ctx.stroke(); }
+      for(let y=0;y<20;y++)for(let x=0;x<10;x++){
+        if(grid2[y][x]!=null) cell(x,y,COLS[grid2[y][x]]);
+      }
+      if(piece) piece.forEach((row,y)=>row.forEach((v,x)=>{ if(v) cell(px+x,py+y,COLS[pi]); }));
+    }
+    function cell(x,y,color){
+      ctx.fillStyle=color;
+      ctx.fillRect(x*CW+1,y*CH+1,CW-2,CH-2);
+      ctx.fillStyle='rgba(255,255,255,.22)';
+      ctx.fillRect(x*CW+1,y*CH+1,CW-2,5);
+    }
+    function over(){
+      playing=false; clearInterval(loop); loop=null;
+      finishGame(stage,'blocks',G_blocks.name(),score,start,[scoreLine(T().level,level)]);
+    }
+    function start(){
+      grid2=Array.from({length:20},()=>Array(10).fill(null));
+      score=0; lines=0; level=1; speed=700; playing=true;
+      startRow.style.display='none';
+      newPiece(); hud(); draw();
+      if(loop) clearInterval(loop);
+      loop=setInterval(tick,speed);
+    }
+    const keyH=e=>{
+      if(!playing) return;
+      const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rot',ArrowDown:'down',' ':'drop'};
+      if(m[e.key]!=null){ e.preventDefault(); action(m[e.key]); }
+    };
+    document.addEventListener('keydown',keyH);
+    onSwipe(c,d=>{ if(d==='down')action('drop'); else if(d==='up')action('rot'); else action(d); });
+    startBtn.onclick=()=>{ sfx.tap(); start(); };
+    hud(); draw();
+    return ()=>{ if(loop) clearInterval(loop); document.removeEventListener('keydown',keyH); };
+  }
+};
+
+/* ================= 8. Falcon Dash ================= */
+const G_falcon = {
+  id:'falcon', emoji:'🦅',
+  name:()=>T().g_falcon_n, desc:()=>T().g_falcon_d, help:()=>T().g_falcon_h,
+  mount(stage){
+    const holder=el('div'); stage.appendChild(holder);
+    const {c,ctx,W,H}=makeCanvas(holder, 420, 560);
+    const info=el('div','help'); stage.appendChild(info);
+    const startRow=el('div','controls-row');
+    const startBtn=el('button','big-btn',esc(T().start));
+    startRow.appendChild(startBtn); stage.appendChild(startRow);
+
+    const G=0.42, FLAP=-7.4, PIPE_W=64, GAP0=165, SPEED=2.4;
+    let fy, fv, pipes, score, raf=null, playing=false, frame, started=false;
+
+    function hud(){ info.innerHTML=esc(T().score)+' <b>'+score+'</b> &nbsp;•&nbsp; '+esc(T().best)+' <b>'+Math.max(score,getBest('falcon'))+'</b>'; }
+    function reset(){
+      fy=H/2; fv=0; pipes=[]; score=0; frame=0;
+      for(let i=0;i<3;i++) pipes.push(newPipe(W+i*230));
+    }
+    function newPipe(x){
+      const gap=Math.max(130, GAP0-score*1.2);
+      const top=60+Math.random()*(H-gap-200);
+      return {x, top, gap, passed:false};
+    }
+    function flap(){ if(playing){ fv=FLAP; beep(700,.05,'triangle',.08); } }
+    function drawBG(){
+      const sky=ctx.createLinearGradient(0,0,0,H);
+      sky.addColorStop(0,'#2b2a6b'); sky.addColorStop(.6,'#b46a8a'); sky.addColorStop(1,'#e8a76a');
+      ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(255,220,150,.9)';
+      ctx.beginPath(); ctx.arc(W-70,80,26,0,7); ctx.fill();
+      ctx.fillStyle='rgba(120,60,40,.5)';
+      const off=(frame*0.4)%W;
+      for(let i=-1;i<3;i++){
+        ctx.beginPath();
+        ctx.ellipse(i*220-off+110, H-30, 160, 46, 0, Math.PI, 0);
+        ctx.fill();
+      }
+      ctx.fillStyle='#8a5a3a'; ctx.fillRect(0,H-14,W,14);
+    }
+    function drawPipe(p){
+      ctx.fillStyle='#4a3b8a';
+      ctx.fillRect(p.x,0,PIPE_W,p.top);
+      ctx.fillRect(p.x,p.top+p.gap,PIPE_W,H-p.top-p.gap-14);
+      ctx.fillStyle='#5d4ca8';
+      ctx.fillRect(p.x-4,p.top-14,PIPE_W+8,14);
+      ctx.fillRect(p.x-4,p.top+p.gap,PIPE_W+8,14);
+    }
+    function drawFalcon(){
+      ctx.save();
+      ctx.translate(90,fy);
+      ctx.rotate(Math.max(-0.5,Math.min(0.9,fv*0.08)));
+      ctx.font='34px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🦅',0,0);
+      ctx.restore();
+    }
+    function tick(){
+      frame++;
+      fv+=G; fy+=fv;
+      pipes.forEach(p=>p.x-=SPEED);
+      if(pipes[0].x<-PIPE_W){ pipes.shift(); pipes.push(newPipe(pipes[pipes.length-1].x+230)); }
+      pipes.forEach(p=>{
+        if(!p.passed && p.x+PIPE_W<90){ p.passed=true; score++; sfx.good(); hud(); }
+      });
+      const hit = fy>H-26 || fy<0 || pipes.some(p=> 90+16>p.x && 90-16<p.x+PIPE_W && (fy-14<p.top || fy+14>p.top+p.gap));
+      drawBG(); pipes.forEach(drawPipe); drawFalcon();
+      if(hit){ over(); return; }
+      raf=requestAnimationFrame(tick);
+    }
+    function over(){
+      playing=false; cancelAnimationFrame(raf); raf=null;
+      finishGame(stage,'falcon',G_falcon.name(),score,start);
+    }
+    function start(){
+      reset(); playing=true; started=true;
+      startRow.style.display='none'; hud();
+      if(raf) cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(tick);
+    }
+    const tapH=e=>{ if(started){ e.preventDefault(); flap(); } };
+    c.addEventListener('pointerdown',tapH);
+    const keyH=e=>{ if(e.key===' '&&started){ e.preventDefault(); flap(); } };
+    document.addEventListener('keydown',keyH);
+    startBtn.onclick=()=>{ sfx.tap(); start(); };
+    reset(); drawBG(); drawFalcon(); hud();
+    return ()=>{ if(raf) cancelAnimationFrame(raf); c.removeEventListener('pointerdown',tapH); document.removeEventListener('keydown',keyH); };
+  }
+};
+
+/* ================= 9. Tic-Tac-Toe ================= */
+const G_ttt = {
+  id:'ttt', emoji:'⭕',
+  name:()=>T().g_ttt_n, desc:()=>T().g_ttt_d, help:()=>T().g_ttt_h,
+  mount(stage){
+    const wrap=el('div'); wrap.style.textAlign='center';
+    const lvlRow=el('div','controls-row');
+    let difficulty='medium';
+    [['easy',T().easy],['medium',T().medium],['hard',T().hard]].forEach(([k,label])=>{
+      const b=el('button','ghost-btn',esc(label));
+      b.dataset.lvl=k;
+      b.onclick=()=>{ difficulty=k; $$('#ttt-wrap [data-lvl]').forEach(x=>x.style.borderColor='#2a3160'); b.style.borderColor='#7c5cff'; start(); };
+      lvlRow.appendChild(b);
+    });
+    wrap.id='ttt-wrap';
+    wrap.appendChild(lvlRow);
+    const grid=el('div','tile-grid');
+    grid.style.cssText='grid-template-columns:repeat(3,1fr);max-width:300px;margin-top:12px;';
+    wrap.appendChild(grid);
+    const info=el('div','help'); wrap.appendChild(info);
+    const tally=el('div','help'); wrap.appendChild(tally);
+    stage.appendChild(wrap);
+
+    let board, over2, wins=0, losses=0, draws=0;
+
+    function hud(){ tally.innerHTML='🏆 '+esc(T().wins)+' <b>'+wins+'</b> &nbsp;•&nbsp; ❌ '+esc(T().losses)+' <b>'+losses+'</b> &nbsp;•&nbsp; 🤝 '+esc(T().draws)+' <b>'+draws+'</b>'; }
+    function start(){
+      board=Array(9).fill(''); over2=false;
+      info.textContent=esc(T().you)+': X — '+esc(T().ai)+': O';
+      render(); hud();
+    }
+    function render(){
+      grid.innerHTML='';
+      board.forEach((v,i)=>{
+        const b=el('button','mim',v);
+        b.style.cssText='aspect-ratio:1;font-size:44px;font-weight:900;border-radius:14px;border:1px solid #2a3160;background:#1d2340;color:'+(v==='X'?'#00d4ff':'#ff6ec7')+';';
+        b.onclick=()=>play(i);
+        grid.appendChild(b);
+      });
+    }
+    function winner(bd){
+      const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      for(const [a,b,c] of L) if(bd[a]&&bd[a]===bd[b]&&bd[a]===bd[c]) return bd[a];
+      return bd.every(v=>v)?'D':null;
+    }
+    function minimax(bd, isMax, depth){
+      const w=winner(bd);
+      if(w==='O') return 10-depth;
+      if(w==='X') return depth-10;
+      if(w==='D') return 0;
+      let bestV=isMax?-99:99;
+      for(let i=0;i<9;i++){
+        if(bd[i]) continue;
+        bd[i]=isMax?'O':'X';
+        const v=minimax(bd,!isMax,depth+1);
+        bd[i]='';
+        bestV=isMax?Math.max(bestV,v):Math.min(bestV,v);
+      }
+      return bestV;
+    }
+    function aiMove(){
+      const empt=board.map((v,i)=>v?null:i).filter(v=>v!=null);
+      let choice;
+      if(difficulty==='easy') choice=empt[Math.floor(Math.random()*empt.length)];
+      else if(difficulty==='medium'){
+        choice = findTactic('O') ?? findTactic('X') ?? (Math.random()<.5&&board[4]===''?4:empt[Math.floor(Math.random()*empt.length)]);
+      } else {
+        let bv=-99;
+        empt.forEach(i=>{
+          board[i]='O';
+          const v=minimax(board,false,0);
+          board[i]='';
+          if(v>bv){ bv=v; choice=i; }
+        });
+      }
+      board[choice]='O';
+    }
+    function findTactic(mark){
+      for(let i=0;i<9;i++){
+        if(board[i]) continue;
+        board[i]=mark;
+        const w=winner(board);
+        board[i]='';
+        if(w===mark) return i;
+      }
+      return null;
+    }
+    function play(i){
+      if(over2||board[i]) return;
+      board[i]='X'; sfx.tap(); render();
+      let w=winner(board);
+      if(!w){ setTimeout(()=>{ aiMove(); sfx.step(); render(); w=winner(board); if(w) endRound(w); }, 250); return; }
+      endRound(w);
+    }
+    function endRound(w){
+      over2=true;
+      if(w==='X'){ wins++; sfx.win(); info.innerHTML='<b style="color:#2ee6a8">🎉 '+esc(T().you)+'!</b>'; }
+      else if(w==='O'){ losses++; sfx.over(); info.innerHTML='<b style="color:#ff5c7a">🤖 '+esc(T().ai)+'!</b>'; }
+      else { draws++; sfx.bad(); info.innerHTML='<b>🤝 '+esc(T().draw)+'</b>'; }
+      hud();
+      setTimeout(start, 1500);
+    }
+    start();
+    return ()=>{};
+  }
+};
+/* ================= registry & router ================= */
+const GAMES=[G_echo,G_stroop,G_math,G_snake,G_m2048,G_memory,G_blocks,G_falcon,G_ttt];
+let cleanup=null;
+const app=document.getElementById('app');
+
+function topbar(inGame){
+  const bar=el('div','topbar');
+  const brand=el('div','brand');
+  brand.innerHTML='<span class="logo">🎮</span><div>'+esc(T().appName)+'</div>';
+  brand.style.cursor='pointer';
+  brand.onclick=()=>{location.hash='';};
+  bar.appendChild(brand);
+  bar.appendChild(el('div','spacer'));
+  const snd=el('button','icon-btn', muted?'🔇':'🔊');
+  snd.title=esc(T().sound);
+  snd.onclick=()=>{ muted=!muted; localStorage.setItem('arcade.mute',muted?'1':'0'); snd.textContent=muted?'🔇':'🔊'; if(!muted) sfx.tap(); };
+  bar.appendChild(snd);
+  const langSel=document.createElement('select');
+  langSel.className='icon-btn';
+  Object.keys(LANGS).forEach(k=>{
+    const o=document.createElement('option'); o.value=k; o.textContent=LANGS[k].name;
+    if(k===LANG) o.selected=true;
+    langSel.appendChild(o);
+  });
+  langSel.onchange=()=>{ LANG=langSel.value; localStorage.setItem('arcade.lang',LANG); applyDir(); route(); };
+  bar.appendChild(langSel);
+  return bar;
+}
+function footer(){
+  const f=document.createElement('footer');
+  f.innerHTML=esc(T().footer)+' • <a href="https://arabmarkets.myeasyorders.com" target="_blank" rel="noopener">'+esc(T().followUs)+'</a> • <a href="https://alnaqlalshl-arch.github.io/arabmarkets-tools/" target="_blank" rel="noopener">🛠️</a>';
+  return f;
+}
+function home(){
+  app.innerHTML='';
+  applyDir();
+  app.appendChild(topbar(false));
+  const hero=el('div','hero fade-in');
+  hero.appendChild(el('h1',null,'🎮 '+esc(T().appName)));
+  hero.appendChild(el('p',null,esc(T().tagline)));
+  app.appendChild(hero);
+  const grid=el('div','grid fade-in');
+  GAMES.forEach(g=>{
+    const card=el('button','card');
+    card.onclick=()=>{location.hash='g/'+g.id;};
+    card.appendChild(el('div','emoji',g.emoji));
+    card.appendChild(el('div','name',esc(g.name())));
+    card.appendChild(el('div','desc',esc(g.desc())));
+    const best=getBest(g.id);
+    if(best>0) card.appendChild(el('div','best','🏆 '+esc(T().best)+': '+best));
+    card.appendChild(el('div','play-tag',esc(T().play)+' ▸'));
+    grid.appendChild(card);
+  });
+  app.appendChild(grid);
+  app.appendChild(footer());
+}
+function gameView(id){
+  const g=GAMES.find(x=>x.id===id);
+  if(!g){ home(); return; }
+  app.innerHTML='';
+  applyDir();
+  app.appendChild(topbar(true));
+  const head=el('div','game-head fade-in');
+  const back=el('button','icon-btn','← '+esc(T().back));
+  back.onclick=()=>{location.hash='';};
+  head.appendChild(back);
+  head.appendChild(el('h2',null,g.emoji+' '+esc(g.name())));
+  app.appendChild(head);
+  const stage=el('div','stage fade-in');
+  app.appendChild(stage);
+  const helpP=el('div','help',esc(g.help()));
+  app.appendChild(helpP);
+  currentGameId=id;
+  cleanup=g.mount(stage)||null;
+  app.appendChild(footer());
+}
+function route(){
+  if(cleanup){ try{cleanup();}catch(e){} cleanup=null; }
+  const h=location.hash.replace(/^#\/?/,'');
+  if(h.startsWith('g/')) gameView(h.slice(2));
+  else { currentGameId=null; home(); }
+}
+window.addEventListener('hashchange',route);
+applyDir();
+route();
+</script>
+</body>
+</html>
