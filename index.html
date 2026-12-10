@@ -605,6 +605,7 @@ const G_snake = {
       ctx.clearRect(0,0,W,H);
       ctx.fillStyle='#121627'; ctx.fillRect(0,0,W,H);
       ctx.strokeStyle='rgba(255,255,255,.03)';
+      if(!snake||!food) return;
       for(let i=1;i<N;i++){ ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,H); ctx.moveTo(0,i*CELL); ctx.lineTo(W,i*CELL); ctx.stroke(); }
       ctx.font=(CELL*0.8)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText('🍎', food.x*CELL+CELL/2, food.y*CELL+CELL/2+1);
@@ -907,6 +908,7 @@ const G_blocks = {
     function draw(){
       ctx.clearRect(0,0,300,600);
       ctx.fillStyle='#121627'; ctx.fillRect(0,0,300,600);
+      if(!grid2) return;
       ctx.strokeStyle='rgba(255,255,255,.04)';
       for(let x=1;x<10;x++){ ctx.beginPath(); ctx.moveTo(x*CW,0); ctx.lineTo(x*CW,600); ctx.stroke(); }
       for(let y=0;y<20;y++)for(let x=0;x<10;x++){
